@@ -1,0 +1,24 @@
+import scanpy as sc
+import matplotlib.pyplot as plt
+from sklearn.metrics import silhouette_score
+
+# 1. Copie isolant les cellules alpha du train
+ad_alpha = adata_train[adata_train.obs["celltype"] == "alpha"].copy()
+
+# 2. PCA + UMAP calculés sur les cellules alpha du train
+sc.pp.scale(ad_alpha, max_value=10)
+sc.tl.pca(ad_alpha, n_comps=30, random_state=SEED)
+sc.pp.neighbors(ad_alpha, n_pcs=30, n_neighbors=15, random_state=SEED)
+sc.tl.umap(ad_alpha, random_state=SEED)
+
+# 3. Score de silhouette du batch sur les cellules alpha (30D)
+b_codes = ad_alpha.obs["batch"].astype("category").cat.codes.to_numpy()
+sil_alpha = silhouette_score(ad_alpha.obsm["X_pca"], b_codes)
+print(f"Cellules alpha (train) : {ad_alpha.n_obs} | Silhouette batch (PCA 30D) : {sil_alpha:.3f}")
+
+# 4. Affichage côte à côte : PCA (linéaire) et UMAP (non linéaire)
+fig, axes = plt.subplots(1, 2, figsize=(13, 4.5))
+sc.pl.pca(ad_alpha, color="batch", ax=axes[0], show=False, title="Cellules alpha — PCA (coloré par batch)")
+sc.pl.umap(ad_alpha, color="batch", ax=axes[1], show=False, title="Cellules alpha — UMAP (coloré par batch)")
+plt.tight_layout()
+plt.show()
